@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>Mamas Scheine</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧾</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Karla:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="loginScreen" class="screen login-screen">
+  <div class="login-card">
+    <div class="login-receipt-top"></div>
+    <div class="login-body">
+      <div class="brand">
+        <span class="brand-emoji">🧾</span>
+        <h1>Mamas Scheine</h1>
+        <p class="brand-sub">Deine Ausgaben-Analyse</p>
+      </div>
+      <form id="loginForm" autocomplete="off">
+        <label class="field-label" for="passwordInput">Passwort</label>
+        <input type="password" id="passwordInput" placeholder="••••••••" autocomplete="current-password" required>
+        <p id="loginError" class="error-text hidden"></p>
+        <button type="submit" class="btn btn-primary btn-full">Anmelden</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PASSWORT ÄNDERN (Zwang bei 1. Login / nach Reset) ===================== -->
+<div id="forceChangeScreen" class="screen login-screen hidden">
+  <div class="login-card">
+    <div class="login-receipt-top"></div>
+    <div class="login-body">
+      <div class="brand">
+        <span class="brand-emoji">🔐</span>
+        <h1>Neues Passwort</h1>
+        <p class="brand-sub">Bitte jetzt ein eigenes Passwort festlegen</p>
+      </div>
+      <form id="forceChangeForm" autocomplete="off">
+        <label class="field-label" for="newPass1">Neues Passwort</label>
+        <input type="password" id="newPass1" minlength="4" required>
+        <label class="field-label" for="newPass2">Wiederholen</label>
+        <input type="password" id="newPass2" minlength="4" required>
+        <p id="changeError" class="error-text hidden"></p>
+        <button type="submit" class="btn btn-primary btn-full">Passwort setzen &amp; loslegen</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app" class="app hidden">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <button id="sidebarToggle" class="icon-btn" aria-label="Menü ein/ausklappen" title="Menü ein/ausklappen">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <span class="sidebar-title">🧾 Mamas Scheine</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-tab="start">
+        <span class="nav-ic">🏠</span><span class="nav-label">Startseite</span>
+      </button>
+      <button class="nav-item" data-tab="neu">
+        <span class="nav-ic">➕</span><span class="nav-label">Neuer Eintrag</span>
+      </button>
+      <button class="nav-item" data-tab="verwalten">
+        <span class="nav-ic">🗑️</span><span class="nav-label">Verwalten</span>
+      </button>
+      <button class="nav-item" data-tab="chat">
+        <span class="nav-ic">💬</span><span class="nav-label">KI-Chat</span>
+      </button>
+      <button class="nav-item" data-tab="diagramme">
+        <span class="nav-ic">📊</span><span class="nav-label">Diagramme</span>
+      </button>
+      <button class="nav-item" data-tab="einstellungen">
+        <span class="nav-ic">⚙️</span><span class="nav-label">Einstellungen</span>
+      </button>
+    </nav>
+    <button id="logoutBtn" class="nav-item logout-item">
+      <span class="nav-ic">🚪</span><span class="nav-label">Abmelden</span>
+    </button>
+  </aside>
+
+  <div id="sidebarOverlay" class="sidebar-overlay hidden"></div>
+
+  <!-- Main content -->
+  <main class="main">
+    <header class="topbar">
+      <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Menü öffnen">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <span id="topbarTitle">Startseite</span>
+    </header>
+
+    <!-- ---------- TAB: Startseite ---------- -->
+    <section id="tab-start" class="tab-panel active">
+      <button id="quickAddBtn" class="btn btn-primary btn-full btn-hero">＋ Neuer Eintrag</button>
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <span class="stat-label">Diesen Monat</span>
+          <span class="stat-value" id="statMonthTotal">0,00 €</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Top-Kategorie</span>
+          <span class="stat-value" id="statTopCategory">–</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Einträge gesamt</span>
+          <span class="stat-value" id="statReceiptCount">0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Ausgaben nach Kategorie (Monat)</h3>
+        <canvas id="chartCategoryPie" height="220"></canvas>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Letzte Einträge</h3>
+        <div id="recentReceiptsList" class="receipt-list"></div>
+      </div>
+    </section>
+
+    <!-- ---------- TAB: Neuer Eintrag ---------- -->
+    <section id="tab-neu" class="tab-panel">
+      <div class="card">
+        <h3 class="card-title">Neue Ausgaben-Analyse</h3>
+        <div id="uploadArea" class="upload-area">
+          <input type="file" id="receiptFileInput" accept="image/*" capture="environment" hidden>
+          <div id="uploadPrompt" class="upload-prompt">
+            <span class="upload-ic">📷</span>
+            <p>Foto machen oder Bild auswählen</p>
+            <button id="chooseFileBtn" type="button" class="btn btn-secondary">Bild auswählen</button>
+          </div>
+          <img id="receiptPreview" class="receipt-preview hidden" alt="Vorschau">
+        </div>
+        <button id="analyzeBtn" class="btn btn-primary btn-full hidden">✨ Ausgabe analysieren</button>
+        <div id="analyzeStatus" class="analyze-status hidden"></div>
+        <button id="manualAddBtn" class="btn btn-ghost btn-full">📝 Ohne Foto manuell eintragen</button>
+      </div>
+
+      <div id="reviewCard" class="card hidden">
+        <h3 class="card-title">Artikel — bitte prüfen</h3>
+        <div id="itemsEditor" class="items-editor"></div>
+        <button id="addItemRowBtn" class="btn btn-ghost btn-full">+ Weiteren Artikel hinzufügen</button>
+        <div class="review-total">
+          <span>Summe</span>
+          <span id="reviewTotal">0,00 €</span>
+        </div>
+        <button id="saveReceiptBtn" class="btn btn-primary btn-full">💾 Speichern</button>
+      </div>
+    </section>
+
+    <!-- ---------- TAB: Verwalten ---------- -->
+    <section id="tab-verwalten" class="tab-panel">
+      <div class="card">
+        <h3 class="card-title">Einträge verwalten</h3>
+        <p class="hint-text">Klicke auf einen Eintrag, um einzelne Artikel zu löschen oder den ganzen Einkauf zu entfernen.</p>
+        <div id="manageList" class="manage-list"></div>
+      </div>
+    </section>
+
+    <!-- ---------- TAB: KI-Chat ---------- -->
+    <section id="tab-chat" class="tab-panel">
+      <div class="card chat-card">
+        <h3 class="card-title">Frag die KI zu deinen Ausgaben</h3>
+        <div id="chatMessages" class="chat-messages">
+          <div class="chat-msg chat-msg-bot">Hallo! Frag mich z.B. <em>"Wofür habe ich diesen Monat am meisten Geld ausgegeben?"</em> oder <em>"Wie viel gebe ich im Schnitt pro Woche für Lebensmittel aus?"</em></div>
+        </div>
+        <form id="chatForm" class="chat-form">
+          <input type="text" id="chatInput" placeholder="Deine Frage…" autocomplete="off" required>
+          <button type="submit" class="btn btn-primary">Senden</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ---------- TAB: Diagramme ---------- -->
+    <section id="tab-diagramme" class="tab-panel">
+      <div class="card">
+        <h3 class="card-title">Ausgaben pro Kategorie</h3>
+        <canvas id="chartBarCategory" height="240"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Verlauf über Zeit</h3>
+        <canvas id="chartLineTime" height="240"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Anteile Kategorien (alle Einträge)</h3>
+        <canvas id="chartDoughnutAll" height="240"></canvas>
+      </div>
+    </section>
+
+    <!-- ---------- TAB: Einstellungen ---------- -->
+    <section id="tab-einstellungen" class="tab-panel">
+      <div class="card">
+        <h3 class="card-title">Passwort zurücksetzen</h3>
+        <p class="hint-text">Setzt das Passwort auf das Standardpasswort <strong>MAMA75</strong> zurück. Du wirst danach abgemeldet und musst dich mit MAMA75 neu anmelden — dabei muss sofort ein neues Passwort vergeben werden.</p>
+        <button id="resetPassBtn" class="btn btn-secondary btn-full">Passwort zurücksetzen</button>
+        <p id="resetPassMsg" class="hint-text hidden"></p>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Groq API-Key</h3>
+        <p class="hint-text">Der Key kann entweder direkt oben in <code>app.js</code> (Konstante <code>GROQ_API_KEY</code>) eingetragen werden, oder hier lokal in diesem Browser gespeichert werden.</p>
+        <label class="field-label" for="groqKeyInput">API-Key (lokal, optional)</label>
+        <input type="password" id="groqKeyInput" placeholder="gsk_...">
+        <button id="saveGroqKeyBtn" class="btn btn-primary btn-full">Speichern</button>
+        <p id="groqKeyMsg" class="hint-text hidden"></p>
+      </div>
+      <div class="card">
+        <h3 class="card-title">Kategorien umbenennen</h3>
+        <p class="hint-text">Kategorien können umbenannt, aber nicht gelöscht oder neu erstellt werden. Alte Artikel bleiben in ihrer Kategorie, auch nach einer Umbenennung.</p>
+        <div id="categoryRenameList" class="category-rename-list"></div>
+        <button id="saveCategoryNamesBtn" class="btn btn-primary btn-full">Kategorienamen speichern</button>
+        <p id="categoryNamesMsg" class="hint-text hidden"></p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
