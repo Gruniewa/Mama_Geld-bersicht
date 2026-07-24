@@ -5,7 +5,7 @@
 // Trag hier direkt deinen Groq API-Key ein, wenn du ihn nicht jedes Mal
 // in den Einstellungen eingeben willst (z.B. wenn nur du selbst die App nutzt).
 // Leer lassen ("") = App fragt/nutzt den Key aus den Einstellungen (localStorage).
-const GROQ_API_KEY = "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";
+const GROQ_API_KEY = "";
 
 // Groq-Modelle: Groq ändert sein Modell-Lineup regelmäßig. Falls ein Modell
 // nicht mehr funktioniert ("model_decommissioned"), hier einfach den
@@ -395,7 +395,8 @@ Regeln:
 - Preise als Dezimalzahl mit Punkt, z.B. 2.49 (keine Währungssymbole, kein Komma).
 - Wenn ein Preis auf dem Beleg nicht eindeutig lesbar ist, schätze ihn möglichst genau.
 - Rabatte/Pfand als eigene Zeile mit passender Kategorie ("${categoryNames.cat10}") falls nicht zuordenbar.
-- Gib NUR das JSON-Array zurück, sonst nichts.`;
+- WICHTIG für gültiges JSON: JEDER Wert (auch Artikelnummern, Codes oder Kürzel) muss in doppelten Anführungszeichen stehen, außer der Preis. Keine Kommentare, keine trailing commas, keine einfachen Anführungszeichen.
+- Gib NUR das reine JSON-Array zurück, sonst nichts — keine Erklärung davor oder danach.`;
 }
 
 async function callGroqVision(base64Image, mime, model) {
@@ -434,9 +435,47 @@ function extractJsonArray(text) {
   let cleaned = text.trim().replace(/^```(json)?/i, "").replace(/```$/, "").trim();
   const start = cleaned.indexOf("[");
   const end = cleaned.lastIndexOf("]");
-  if (start === -1 || end === -1) throw new Error("Kein JSON-Array gefunden");
-  const jsonStr = cleaned.slice(start, end + 1);
-  return JSON.parse(jsonStr);
+  if (start === -1 || end === -1) throw new Error("Kein JSON-Array in der KI-Antwort gefunden. Rohantwort: " + text.slice(0, 300));
+  let jsonStr = cleaned.slice(start, end + 1);
+
+  // Versuch 1: direkt parsen
+  try {
+    return JSON.parse(jsonStr);
+  } catch (e1) {
+    console.warn("Direktes JSON-Parsen fehlgeschlagen, versuche Reparatur…", e1.message);
+  }
+
+  // Versuch 2: typische Fehler reparieren (trailing commas, smarte Anführungszeichen,
+  // unquotierte Werte wie Artikelcodes, Kommentare)
+  try {
+    let repaired = jsonStr
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'")
+      .replace(/,\s*([}\]])/g, "$1") // trailing commas
+      .replace(/(:\s*)([A-Za-zÄÖÜäöüß][\w.\-/]*)\s*([,}])/g, '$1"$2"$3'); // unquotierte Werte quoten
+    return JSON.parse(repaired);
+  } catch (e2) {
+    console.warn("Reparatur fehlgeschlagen, versuche Einzelobjekt-Extraktion…", e2.message);
+  }
+
+  // Versuch 3: einzelne {...}-Objekte per Regex herausziehen und jedes für sich parsen,
+  // fehlerhafte einzelne Einträge überspringen statt alles abzubrechen
+  const objectMatches = jsonStr.match(/\{[^{}]*\}/g) || [];
+  const items = [];
+  for (const objStr of objectMatches) {
+    try {
+      let fixed = objStr
+        .replace(/[“”]/g, '"')
+        .replace(/,\s*}/g, "}")
+        .replace(/(:\s*)([A-Za-zÄÖÜäöüß][\w.\-/]*)\s*([,}])/g, '$1"$2"$3');
+      items.push(JSON.parse(fixed));
+    } catch (e3) {
+      console.warn("Einzelnes Artikel-Objekt konnte nicht gelesen werden, wird übersprungen:", objStr);
+    }
+  }
+  if (items.length > 0) return items;
+
+  throw new Error("Konnte die KI-Antwort nicht als JSON lesen. Rohantwort: " + text.slice(0, 300));
 }
 
 $("#analyzeBtn").addEventListener("click", async () => {
@@ -469,7 +508,8 @@ $("#analyzeBtn").addEventListener("click", async () => {
     statusEl.textContent = "✓ Analyse abgeschlossen. Bitte prüfen und speichern.";
   } catch (err) {
     console.error(err);
-    statusEl.textContent = "Fehler bei der Analyse: " + (err.message || err) + " — du kannst Artikel auch manuell hinzufügen.";
+    const shortMsg = (err.message || String(err)).slice(0, 200);
+    statusEl.textContent = "Fehler bei der Analyse: " + shortMsg + " — du kannst die Artikel jetzt manuell eintragen.";
     renderItemsEditor([]);
   } finally {
     $("#analyzeBtn").disabled = false;
