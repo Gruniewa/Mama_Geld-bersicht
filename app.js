@@ -5,7 +5,7 @@
 // Trag hier direkt deinen Groq API-Key ein, wenn du ihn nicht jedes Mal
 // in den Einstellungen eingeben willst (z.B. wenn nur du selbst die App nutzt).
 // Leer lassen ("") = App fragt/nutzt den Key aus den Einstellungen (localStorage).
-const GROQ_API_KEY = "";
+const GROQ_API_KEY = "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";
 
 // Groq-Modelle: Groq ändert sein Modell-Lineup regelmäßig. Falls ein Modell
 // nicht mehr funktioniert ("model_decommissioned"), hier einfach den
